@@ -1,17 +1,18 @@
 # Organização do repositório
 
-> Preencha as saídas dos comandos na SUA máquina. Não declare o repositório criado se o Git não estiver disponível.
+## Raiz do repositório
+Saída de `git rev-parse --show-toplevel`:
 
-## Raiz antes do git init
-Saída de `git rev-parse --show-toplevel` (esperado: erro "not a git repository"; se mostrar uma raiz, pare e chame o professor):
+C:/dev/UC9-LifeVault
 
-(colar aqui)
+A raiz é a pasta do projeto, fora do OneDrive.
 
 ## Estrutura criada
 ```
-projeto-lifevault/
+UC9-LifeVault/
   README.md          como executar e testar
   docs/              requisitos, rastreabilidade, decisões
+  atividades/        exercícios das aulas (A01, A02, A03)
   src/               código do aplicativo (a partir da A04)
   tests/             testes automatizados
   .gitignore         o que nunca entra no histórico
@@ -30,20 +31,12 @@ projeto-lifevault/
 ## Depois do git init
 Saída de `git status --short`:
 
-(colar aqui)
+```
+?? .gitignore
+?? README.md
+```
+
+Só aparecem os dois arquivos porque o Git não lista pastas vazias (`docs`, `src` e `tests` ainda não tinham arquivos).
 
 ## Pendências (Git ausente, permissão, etc.)
-(registrar aqui qualquer erro de `git --version` ou `git init`)
-
----
-Comandos (PowerShell), sem commit, push ou configuração global:
-```
-git --version
-mkdir projeto-lifevault; cd projeto-lifevault
-git rev-parse --show-toplevel
-mkdir docs, src, tests
-New-Item README.md, .gitignore
-git init
-git status --short
-```
-Crie a pasta fora do OneDrive e fora de outro repositório (por exemplo `C:\dev\projeto-lifevault`).
+Nenhuma: o Git estava disponível e o `git init` funcionou.
