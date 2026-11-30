@@ -1,0 +1,22 @@
+# Ambiente virtual
+.venv/
+venv/
+
+# Cache Python
+__pycache__/
+*.pyc
+
+# Banco SQLite gerado pelo uso e pelos testes
+*.db
+*.sqlite3
+
+# Segredos e configuração local
+.env
+
+# Dados e documentos reais (nunca no repositório)
+dados-reais/
+documentos-reais/
+
+# Editor e sistema
+.vscode/
+Thumbs.db
