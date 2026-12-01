@@ -27,4 +27,3 @@ Relatório de defeito:
 ## Pergunta de saída
 Na volta do pedido 5: `pedido = 5`, `disponivel = 1`, `pedido > 0` é True e `pedido <= disponivel` é False. Com `or`, basta um ser True, então o 5 foi aceito. O teste que impede de voltar é `test_pedidos_2_5_e_menos_1_aceitam_so_o_2`.
 
-(Confirme esses valores no depurador antes de entregar.)
