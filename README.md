@@ -4,7 +4,7 @@ Aplicativo desktop (Python, Tkinter e SQLite) que organiza em um só lugar os **
 
 Projeto da UC09 (Programar aplicativos computacionais com integração de banco de dados para desktop), Técnico em Desenvolvimento de Sistemas, Senac.
 
-> **Estado atual:** planejamento concluído (requisitos, backlog, arquitetura). O pacote `kits` e o `app.py` são o exercício da A04, A05 e A06 (regra de quantidade, modelo em objetos e banco de prática com SQL); o código do LifeVault vem nas próximas aulas. Todos os exemplos usam dados fictícios.
+> **Estado atual:** planejamento concluído (requisitos, backlog, arquitetura). O pacote `kits` e o `app.py` são o exercício da A04 a A07 (regra de quantidade, modelo em objetos, banco de prática com SQL e conexão com transação); o código do LifeVault vem nas próximas aulas. Todos os exemplos usam dados fictícios.
 
 ## Problema
 As informações de uma pessoa ficam espalhadas em e-mails, PDFs, fotos e papéis. Quando algo quebra, ela não sabe se o bem ainda está na garantia nem onde está a nota.
@@ -26,7 +26,7 @@ As informações de uma pessoa ficam espalhadas em e-mails, PDFs, fotos e papéi
 | [docs/decisoes.md](docs/decisoes.md) | Registro das decisões e do que ficou a confirmar |
 | [docs/privacidade.md](docs/privacidade.md) | Dados tratados, princípio da necessidade e regras do repositório |
 | [docs/revisao-colega.md](docs/revisao-colega.md) | Roteiro e registro da revisão feita pelo colega |
-| [atividades/](atividades/) | Exercícios das aulas A01 a A06 (código e respostas) |
+| [atividades/](atividades/) | Exercícios das aulas A01 a A07 (código e respostas) |
 
 ## Estrutura
 ```
@@ -36,17 +36,21 @@ UC9-LifeVault/
     __init__.py      marca o pacote
     regras.py        regra de quantidade e exceção QuantidadeInvalida
     modelo.py        classes ItemKit e Kit (objetos que protegem as regras)
+    banco.py         conexão com o kits.db: abrir, gravar ou desfazer, fechar
   tests/
     __init__.py
     test_regras.py   testes de kits.regras e do app
     test_modelo.py   testes do modelo em objetos
+    test_banco.py    testes da conexão (usam banco temporário)
   app.py             apresentação (usa kits.regras)
   kit_legado.py      versão antiga do kit, com a lista compartilhada corrigida
+  verificar_ciclo.py prova do tudo ou nada no kits.db
+  cadastrar_lote.py  lote de itens, tudo ou nada (script herdado corrigido)
   requirements.txt   dependências (nenhuma externa)
   docs/              documentação do projeto (inclui modelo-banco.md)
   sql/               scripts do banco (esquema, dados, operações, integridade)
   kits.db            banco de prática, gerado pelos scripts (fora do Git)
-  atividades/        exercícios das aulas (A01 a A06)
+  atividades/        exercícios das aulas (A01 a A07)
   src/               código do LifeVault (próximas aulas)
   README.md          este arquivo
   .gitignore         o que nunca entra no histórico
@@ -62,7 +66,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe app.py
 .\.venv\Scripts\python.exe -m unittest -v
 ```
-Não é preciso ativar o ambiente: o comando já usa o Python de dentro da `.venv`. A pasta `.venv` nunca vai para o Git. Requisitos: Python 3.10 ou superior (a aula pede 3.12 ou mais novo); o `sqlite3` já vem com o Python.
+Não é preciso ativar o ambiente: o comando já usa o Python de dentro da `.venv`. A pasta `.venv` nunca vai para o Git. Requisitos: Python 3.12 ou superior (exigência da aula); o `sqlite3` já vem com o Python.
 
 ## Banco de dados (A06)
 
@@ -115,6 +119,46 @@ Cada comando abre uma conexão nova, por isso todo script começa com `PRAGMA fo
 - Linha removida: item id 2 (Switch do kit Redes).
 - Linha intacta: item id 1 (Cabo do kit Redes), continua com quantidade 3.
 - Teste de integridade: `IntegrityError (SQLITE_CONSTRAINT_FOREIGNKEY): FOREIGN KEY constraint failed`; a contagem dos itens do kit 99 ficou em 0 antes e depois. Sem a linha do PRAGMA, em um banco recriado, o mesmo item entra e a contagem final vira `(1,)`.
+
+## Conexão com o banco (A07)
+
+### Onde fica o banco
+O `kits.db` fica na **raiz do projeto** e não vai para o Git (o `.gitignore` tem `*.db`), então um clone novo não tem o banco. Para recriar, na raiz, no PowerShell:
+```
+if (Test-Path kits.db) { Remove-Item kits.db }
+Get-Content sql\esquema.sql -Raw | .\.venv\Scripts\python.exe -m sqlite3 kits.db
+Get-Content sql\dados.sql -Raw | .\.venv\Scripts\python.exe -m sqlite3 kits.db
+```
+O módulo `kits/banco.py` calcula o caminho a partir do próprio arquivo, e não da pasta em que o terminal está. Se o banco não existir, ele recusa com `FileNotFoundError` em vez de criar um banco vazio em silêncio.
+
+### O que conexao_banco garante
+- Liga `PRAGMA foreign_keys = ON` logo depois de abrir, antes de qualquer INSERT, UPDATE ou DELETE (depois de uma transação aberta o PRAGMA não tem efeito).
+- Tudo ou nada: se o bloco termina bem, grava (commit); se dá erro, desfaz tudo o que o bloco fez (rollback) e o erro segue para quem chamou.
+- Fecha a conexão sempre, com ou sem erro.
+- Usa o `kits.db` certo, mesmo rodando de outra pasta.
+
+### Exemplo de uso
+```python
+from kits.banco import conexao_banco
+with conexao_banco() as con:
+    con.execute("INSERT INTO item (kit_id, nome, quantidade) VALUES (1, 'Mouse', 2)")
+```
+
+### Como conferir
+```
+.\.venv\Scripts\python.exe -m unittest -v
+.\.venv\Scripts\python.exe verificar_ciclo.py
+```
+- Os testes devem terminar em `OK`. Os de `tests/test_banco.py` usam um banco temporário, então não mexem no `kits.db` do projeto.
+- `verificar_ciclo.py` deve mostrar:
+```
+Itens antes: 3
+Recusado: FOREIGN KEY constraint failed
+Itens depois: 3
+```
+O número depende do estado do seu `kits.db` (3 em um banco recém-criado com os dois scripts); o que importa é o mesmo número antes e depois.
+- `cadastrar_lote.py` mostra `Lote recusado: FOREIGN KEY constraint failed`, e nem o Projetor nem o Mouse entram.
+- Se aparecer `database is locked`, há outro shell ou programa com o banco aberto e uma transação pendente: feche-o.
 
 ## Equipe
 Aluno: Lucas Miranda Fernandez. Colega revisor: (preencher).
