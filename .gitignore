@@ -20,3 +20,5 @@ documentos-reais/
 # Editor e sistema
 .vscode/
 Thumbs.db
+
+banco.ini

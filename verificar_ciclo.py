@@ -1,7 +1,7 @@
 """Prova que uma falha no meio do bloco não deixa o lote pela metade."""
 import sqlite3
 
-from kits.banco import conexao_banco
+from kits.banco_sqlite import conexao_banco
 
 
 def contar_itens():

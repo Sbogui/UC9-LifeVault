@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kits.banco import abrir, caminho_banco, conexao_banco
+from kits.banco_sqlite import abrir, caminho_banco, conexao_banco
 
 RAIZ = Path(__file__).resolve().parent.parent
 

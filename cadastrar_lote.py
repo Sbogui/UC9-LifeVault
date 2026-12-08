@@ -4,7 +4,7 @@ rollback no erro e conexão sempre fechada) e mostra a recusa na tela.
 """
 import sqlite3
 
-from kits.banco import conexao_banco
+from kits.banco_sqlite import conexao_banco
 
 LOTE = [
     "INSERT INTO item (kit_id, nome, quantidade) VALUES (99, 'Projetor', 1)",
