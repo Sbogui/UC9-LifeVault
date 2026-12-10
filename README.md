@@ -4,7 +4,7 @@ Aplicativo desktop (Python, Tkinter e SQLite) que organiza em um só lugar os **
 
 Projeto da UC09 (Programar aplicativos computacionais com integração de banco de dados para desktop), Técnico em Desenvolvimento de Sistemas, Senac.
 
-> **Estado atual:** planejamento concluído (requisitos, backlog, arquitetura). O pacote `kits` e o `app.py` são o exercício da A04 a A07 (regra de quantidade, modelo em objetos, banco de prática com SQL e conexão com transação); o código do LifeVault vem nas próximas aulas. Todos os exemplos usam dados fictícios.
+> **Estado atual:** planejamento do LifeVault concluído (requisitos, backlog e arquitetura). O aplicativo LifeVault ainda será implementado e manterá SQLite local. O pacote `kits` é um exercício separado, desenvolvido nas atividades A04 a A08: começou com SQLite e migrou para MySQL 8.4 na A08. Todos os exemplos usam dados fictícios.
 
 ## Problema
 As informações de uma pessoa ficam espalhadas em e-mails, PDFs, fotos e papéis. Quando algo quebra, ela não sabe se o bem ainda está na garantia nem onde está a nota.
@@ -15,7 +15,7 @@ As informações de uma pessoa ficam espalhadas em e-mails, PDFs, fotos e papéi
 | Registrar bens com data de compra e garantia (H1) | Leitura automática de documentos (OCR/IA) |
 | Anexar documentos a um bem, guardando só o caminho do arquivo (H2) | Notificações e alertas fora do aplicativo |
 | Listar o que vence nos próximos 30 dias (H3) | Acesso de emergência por pessoa autorizada |
-| Banco SQLite local, sem servidor | Sincronização na nuvem e planos pagos |
+| Banco SQLite local para o aplicativo LifeVault | Sincronização na nuvem e planos pagos |
 
 ## Documentação
 | Arquivo | Conteúdo |
@@ -26,7 +26,7 @@ As informações de uma pessoa ficam espalhadas em e-mails, PDFs, fotos e papéi
 | [docs/decisoes.md](docs/decisoes.md) | Registro das decisões e do que ficou a confirmar |
 | [docs/privacidade.md](docs/privacidade.md) | Dados tratados, princípio da necessidade e regras do repositório |
 | [docs/revisao-colega.md](docs/revisao-colega.md) | Roteiro e registro da revisão feita pelo colega |
-| [atividades/](atividades/) | Exercícios das aulas A01 a A07 (código e respostas) |
+| [atividades/](atividades/) | Exercícios das aulas A01 a A08 (código e respostas) |
 
 ## Estrutura
 ```
@@ -159,6 +159,106 @@ Itens depois: 3
 O número depende do estado do seu `kits.db` (3 em um banco recém-criado com os dois scripts); o que importa é o mesmo número antes e depois.
 - `cadastrar_lote.py` mostra `Lote recusado: FOREIGN KEY constraint failed`, e nem o Projetor nem o Mouse entram.
 - Se aparecer `database is locked`, há outro shell ou programa com o banco aberto e uma transação pendente: feche-o.
+
+## Banco MySQL (A08)
+
+O exercício `kits` utiliza MySQL 8.4 a partir da A08. Essa mudança pertence ao exercício de banco de dados e não altera a arquitetura do aplicativo LifeVault, que continua planejado para utilizar SQLite local.
+
+### Requisitos
+
+- MySQL Server 8.4 em execução na máquina.
+- Cliente `mysql` disponível no terminal.
+- Servidor configurado para aceitar conexões em `127.0.0.1`, porta `3310`.
+- Conector oficial `mysql-connector-python`, registrado em `requirements.txt`.
+
+Instalar as dependências do projeto:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### Preparar o banco (uma vez por máquina)
+
+Com o servidor MySQL em execução, acessar como `root`:
+
+```powershell
+mysql -h 127.0.0.1 -P 3310 -u root -p
+```
+
+Criar os bancos e o usuário da aplicação:
+
+```sql
+CREATE DATABASE kits;
+CREATE DATABASE kits_teste;
+CREATE USER 'kits_app'@'localhost' IDENTIFIED BY 'troque-esta-senha';
+GRANT ALL PRIVILEGES ON kits.* TO 'kits_app'@'localhost';
+GRANT ALL PRIVILEGES ON kits_teste.* TO 'kits_app'@'localhost';
+exit
+```
+
+Use uma senha própria para o ambiente de treino. Não utilize senhas de contas pessoais.
+
+### Configuração local
+
+Copiar o arquivo de exemplo:
+
+```powershell
+Copy-Item banco.exemplo.ini banco.ini
+```
+
+Editar o `banco.ini` e informar a senha configurada para `kits_app`.
+
+O arquivo `banco.ini` contém credenciais e permanece fora do Git, protegido pelo `.gitignore`. O arquivo `banco.exemplo.ini` pode ser versionado, pois contém apenas uma senha fictícia.
+
+### Criar as tabelas e os dados
+
+Na raiz do projeto, executar:
+
+```powershell
+mysql -h 127.0.0.1 -P 3310 -u kits_app -p kits
+```
+
+No cliente MySQL:
+
+```sql
+SOURCE sql/mysql/esquema.sql;
+SOURCE sql/mysql/dados.sql;
+SHOW CREATE TABLE item;
+exit
+```
+
+O resultado de `SHOW CREATE TABLE` deve apresentar a chave estrangeira da tabela `item`.
+
+### Como o código utiliza o banco
+
+- `kits/banco.py`: lê as configurações do `banco.ini` e gerencia as conexões e transações.
+- `kits/repositorio.py`: implementa as operações de persistência, utilizando consultas parametrizadas (`%s`).
+- A seção `[mysql]` do arquivo de configuração identifica o banco principal.
+- A seção `[teste]` identifica o banco utilizado pelos testes automatizados.
+
+Exemplo de uso:
+
+```python
+from kits.banco import conexao_banco
+from kits.repositorio import buscar_itens
+
+with conexao_banco() as con:
+    print(buscar_itens(con, 1, "Cabo"))
+```
+
+### Como testar
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest -v
+.\.venv\Scripts\python.exe buscar.py 1 "D'Avila"
+.\.venv\Scripts\python.exe buscar.py 1 "' OR 1=1 -- "
+.\.venv\Scripts\python.exe buscar.py 1 Cabo
+```
+
+Os testes devem terminar em `OK`. As buscas com apóstrofo e tentativa de SQL injection devem retornar `Nenhum item encontrado`, sem executar comandos indevidos.
+
+A busca por `Cabo` deve retornar os itens correspondentes ao kit informado.
+
 
 ## Equipe
 Aluno: Lucas Miranda Fernandez. Colega revisor: (preencher).

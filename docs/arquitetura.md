@@ -19,3 +19,7 @@
 **Consequência (inclua uma negativa):**
 - Positiva: zero instalação; os dados ficam só no computador do usuário (bom para privacidade); o banco é um arquivo que acompanha o executável e facilita testes e distribuição.
 - Negativa: sem sincronização entre aparelhos e sem backup automático; se o arquivo ou o computador se perder, os dados se perdem, e os caminhos dos anexos quebram se o arquivo for movido. Recursos como acesso de emergência por outra pessoa exigiriam migrar para banco em servidor ou nuvem; manter o SQL isolado na camada de dados reduz esse custo.
+
+## Atualização (A08)
+
+A arquitetura descrita acima continua válida para o aplicativo LifeVault, que mantém SQLite local. Na A08, a mudança para MySQL 8.4 ocorreu no exercício `kits`, utilizado para praticar conexão com servidor, transações e consultas parametrizadas. A separação entre conexão e repositório ajudou a organizar essa mudança sem alterar a decisão de banco de dados do LifeVault.
